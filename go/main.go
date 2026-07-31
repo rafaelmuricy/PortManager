@@ -18,12 +18,12 @@ type listener struct {
 }
 
 func main() {
-	killShort := flag.Bool("k", false, "terminar o processo que escuta na porta")
-	killLong := flag.Bool("kill", false, "terminar o processo que escuta na porta")
+	killShort := flag.Bool("k", false, "terminate the process listening on the port")
+	killLong := flag.Bool("kill", false, "terminate the process listening on the port")
 	flag.Usage = func() {
-		fmt.Fprintf(os.Stderr, "Uso: %s [-k|-kill|--kill] <porta>\n\n", os.Args[0])
-		fmt.Fprintf(os.Stderr, "Mostra o processo que escuta na porta informada.\n")
-		fmt.Fprintf(os.Stderr, "Com -k, -kill ou --kill, encerra esse processo.\n")
+		fmt.Fprintf(os.Stderr, "Usage: %s [-k|-kill|--kill] <port>\n\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "Shows the process listening on the given port.\n")
+		fmt.Fprintf(os.Stderr, "With -k, -kill or --kill, terminates that process.\n")
 	}
 	flag.Parse()
 
@@ -34,18 +34,18 @@ func main() {
 
 	port, err := strconv.Atoi(flag.Arg(0))
 	if err != nil || port < 1 || port > 65535 {
-		fmt.Fprintf(os.Stderr, "porta inválida: %q (use um número entre 1 e 65535)\n", flag.Arg(0))
+		fmt.Fprintf(os.Stderr, "invalid port: %q (use a number between 1 and 65535)\n", flag.Arg(0))
 		os.Exit(1)
 	}
 
 	portStr := strconv.Itoa(port)
 	listeners, err := findListeners(portStr)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "erro ao buscar processo: %v\n", err)
+		fmt.Fprintf(os.Stderr, "error finding process: %v\n", err)
 		os.Exit(1)
 	}
 	if len(listeners) == 0 {
-		fmt.Fprintf(os.Stderr, "nenhum processo escutando na porta %s\n", portStr)
+		fmt.Fprintf(os.Stderr, "no process listening on port %s\n", portStr)
 		os.Exit(1)
 	}
 
@@ -53,16 +53,16 @@ func main() {
 	if shouldKill {
 		for _, l := range listeners {
 			if err := terminateProcess(l.PID); err != nil {
-				fmt.Fprintf(os.Stderr, "erro ao encerrar PID %d: %v\n", l.PID, err)
+				fmt.Fprintf(os.Stderr, "error terminating PID %d: %v\n", l.PID, err)
 				os.Exit(1)
 			}
-			fmt.Printf("processo encerrado: %s (PID %d) na porta %s\n", l.Name, l.PID, portStr)
+			fmt.Printf("process terminated: %s (PID %d) on port %s\n", l.Name, l.PID, portStr)
 		}
 		return
 	}
 
 	for _, l := range listeners {
-		fmt.Printf("porta %s → %s (PID %d)\n", portStr, l.Name, l.PID)
+		fmt.Printf("port %s → %s (PID %d)\n", portStr, l.Name, l.PID)
 	}
 }
 
@@ -73,7 +73,7 @@ func findListeners(port string) ([]listener, error) {
 	case "linux", "darwin":
 		return findListenersUnix(port)
 	default:
-		return nil, fmt.Errorf("sistema operacional não suportado: %s", runtime.GOOS)
+		return nil, fmt.Errorf("unsupported operating system: %s", runtime.GOOS)
 	}
 }
 
@@ -126,7 +126,7 @@ func findListenersUnix(port string) ([]listener, error) {
 	if path, err := exec.LookPath("lsof"); err == nil {
 		return findListenersLsof(path, port)
 	}
-	return nil, fmt.Errorf("nenhum comando disponível (ss ou lsof)")
+	return nil, fmt.Errorf("no command available (ss or lsof)")
 }
 
 func findListenersSS(ssPath, port string) ([]listener, error) {
@@ -220,17 +220,17 @@ func processNameWindows(pid int) (string, error) {
 	cmd := exec.Command("tasklist", "/FI", fmt.Sprintf("PID eq %d", pid), "/FO", "CSV", "/NH")
 	output, err := cmd.Output()
 	if err != nil {
-		return "desconhecido", err
+		return "unknown", err
 	}
 
 	line := strings.TrimSpace(string(output))
 	if line == "" || strings.Contains(line, "No tasks") {
-		return "desconhecido", nil
+		return "unknown", nil
 	}
 
 	parts := strings.SplitN(line, ",", 2)
 	if len(parts) == 0 {
-		return "desconhecido", nil
+		return "unknown", nil
 	}
 	return strings.Trim(parts[0], `"`), nil
 }
@@ -238,7 +238,7 @@ func processNameWindows(pid int) (string, error) {
 func processNameUnix(pid int) (string, error) {
 	data, err := os.ReadFile(fmt.Sprintf("/proc/%d/comm", pid))
 	if err != nil {
-		return "desconhecido", err
+		return "unknown", err
 	}
 	return strings.TrimSpace(string(data)), nil
 }
